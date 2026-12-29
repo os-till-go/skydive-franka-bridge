@@ -4,6 +4,13 @@
 
 [Wuji-Hand-Library 手形库](https://github.com/os-till-go/Wuji-Hand-Library) · [示教回看](docs/hand-review.md) · [项目结构](docs/architecture.md) · [验证结果](docs/verification.md) · [验收清单](TODO.md)
 
+## Windows 操作与抓瓶实验
+
+- [Windows 浏览器通过 SSH 访问 Ubuntu](docs/windows-bridge.md) 包含现有模拟页面启动命令、跨机验收表、人工与 Skydive 共用界面的设计，以及现场后端接口审查。
+- [FR3 与 Wuji 一代抓瓶实验](docs/bottle-experiments.md) 先验证官方接口，再对照示教手形与自定义圆柱包握。列出指间相交排查步骤、候选片段与评价方法。
+
+这两份文档记录下一阶段方案。跨机联调、真机执行与 Skydive 操作尚待验证。
+
 ## 双臂操作台
 
 需要 Python 3.10 或更高版本。在项目根目录运行，已有同级手形库时跳过第一行。
