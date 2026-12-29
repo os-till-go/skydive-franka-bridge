@@ -4,11 +4,11 @@
 
 ## 启动
 
-在本机的 Python 3.10 或更高版本环境中运行。将 `WUJI_TEMPLATES` 设为包含 `manifest.json` 的本地数据目录。该目录单独提供，原 Windows 和 Mac 离线单臂体验包不含这些画面。
+在本机的 Python 3.10 或更高版本环境中运行。将 [Wuji-Hand-Library](https://github.com/os-till-go/Wuji-Hand-Library) 放在本项目同级目录。若手形库位于其他位置，将下方路径改为含 `manifest.json` 的数据目录。
 
 ```bash
 python3 -m pip install -r requirements-panel.txt
-export WUJI_TEMPLATES=/path/to/grasp_templates
+export WUJI_TEMPLATES=../Wuji-Hand-Library/hand_pose_library/grasp_templates
 python3 panel.py
 ```
 

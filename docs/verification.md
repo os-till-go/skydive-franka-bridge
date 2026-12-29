@@ -1,0 +1,27 @@
+# 验证结果
+
+[首页](../README.md) · [真实示教](hand-review.md) · [验收清单](../TODO.md)
+
+| 范围 | 已验证结果 |
+|---|---|
+| 真实示教 | 6 段、2,530 帧，闭合与释放共 120 个进度区间可回查 |
+| 限位与相交 | 左手 `l02_ep22` 和右手 `r03_ep06` 全段通过三套限位、两套手部网格检查 |
+| 操作台 | Linux Chrome 已验证换侧、播放、进度查询、异常跳转、停止、重置和断联冻结 |
+| 单臂仿真 | 6 个场景均可回放，两个体验包内嵌页面和轨迹一致 |
+| 自动化测试 | Linux 下 Python 13 项、单臂 Node.js 4 项及双臂交互检查通过 |
+
+Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、接触保护和硬件急停均未验收。
+
+## 本地验证
+
+在主项目根目录运行。完整检查需配套实录和本地运动学依赖，缺少这些依赖时相应测试会跳过。
+
+```bash
+export WUJI_TEMPLATES=../Wuji-Hand-Library/hand_pose_library/grasp_templates
+export PLANNER_ROOT=../wuji-bottle-agent
+python3 -m unittest discover -s tests -v
+node tests/panel.test.js
+node tests/demo.test.js
+```
+
+只运行基础测试时，取消设置未安装依赖对应的环境变量。
