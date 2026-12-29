@@ -155,3 +155,4 @@ def attach_archive(app, root):
         return web.FileResponse(path, headers={"Cache-Control": "no-store"})
 
     app.add_routes([web.get("/archive", catalogue), web.get("/archive/{side}/{key}", movie)])
+    return items

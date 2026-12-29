@@ -1,5 +1,6 @@
 """Loopback GUI for discrete dual-arm simulation. No hardware driver."""
 import argparse
+import asyncio
 import os
 import time
 from pathlib import Path
@@ -8,53 +9,12 @@ from aiohttp import web, WSMsgType
 
 from archive import attach_archive
 
-MOVES = {'a': (0,-1), 'd': (0,1), 'w': (1,1), 's': (1,-1),
-         'q': (2,1), 'e': (2,-1)}
-HANDS = {'o':'张开', 'p':'预抓', 'g':'握持', 'r':'释放'}
+from executor import ActionExecutor
+from sim_model import Skeleton, MujocoSkeleton
+
+Session = ActionExecutor
 HOSTS = {'localhost:28960','127.0.0.1:28960'}
-
-
-def initial():
-    return {name: dict(xyz=[0,0,0], hand='张开') for name in ('left','right')}
-
-
-class Session:
-    def __init__(self):
-        self.arms = initial()
-        self.locked = False
-        self.seq = 0
-
-    def reply(self, message):
-        return dict(id=self.seq, locked=self.locked, message=message, **self.arms)
-
-    def apply(self, data):
-        if type(data) is not dict or set(data) != {'id','side','step','key'}:
-            raise ValueError
-        i, side, step, key = (data[k] for k in ('id','side','step','key'))
-        if (type(i) is not int or i != self.seq + 1 or type(step) is not int
-                or step not in (1,5,10) or side not in ('left','right')
-                or type(key) is not str or key not in (*MOVES,*HANDS,'stop','reset')):
-            raise ValueError
-        self.seq = i
-        if key == 'stop':
-            self.locked = True
-            return self.reply('已冻结两臂模拟状态，重置后可继续')
-        if key == 'reset':
-            self.arms = initial()
-            self.locked = False
-            return self.reply('两臂模拟状态已重置')
-        if self.locked:
-            return self.reply('已停止')
-        arm = self.arms[side]
-        if key in MOVES:
-            axis, sign = MOVES[key]
-            value = arm['xyz'][axis] + sign*step
-            if abs(value) > 100:
-                return self.reply('已达模拟边界 ±100 mm')
-            arm['xyz'][axis] = value
-        else:
-            arm['hand'] = HANDS[key]
-        return self.reply(('左' if side=='left' else '右') + '侧模拟已更新 · '+key.upper())
+CONFIG = web.AppKey('simulation', tuple)
 
 
 @web.middleware
@@ -69,20 +29,33 @@ async def local(request, handler):
 async def control(request):
     ws = web.WebSocketResponse(heartbeat=5, max_msg_size=512)
     await ws.prepare(request)
-    session = Session()
-    await ws.send_json(session.reply('模拟就绪，选择左臂或右臂'))
-    async for msg in ws:
-        try:
+    items, factory = request.app[CONFIG]
+    session = Session(items, factory())
+    await ws.send_json(session.reply('选择手侧，点击预抓开始模拟'))
+    # A single coroutine owns the session and socket. Stop preempts the next frame.
+    try:
+        while not ws.closed:
+            try:
+                msg = await ws.receive(timeout=1/30 if session.queue else None)
+            except asyncio.TimeoutError:
+                if not session.queue:
+                    break
+                await ws.send_json(session.tick())
+                continue
             if msg.type != WSMsgType.TEXT:
-                raise ValueError
-            await ws.send_json(session.apply(msg.json()))
-        except ValueError:
-            await ws.close(code=1008, message=b'Invalid command')
-            break
+                break
+            try:
+                reply = session.apply(msg.json())
+            except ValueError:
+                await ws.close(code=1008, message=b'Invalid command')
+                break
+            await ws.send_json(reply)
+    finally:
+        session.stop()
     return ws
 
 
-def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
+def create_app(frame=None, left_frame=None, right_frame=None, templates=None, model=Skeleton):
     frames = {'/frame': frame, '/frame/left': left_frame, '/frame/right': right_frame}
     page = Path(__file__).with_name('panel.html').read_bytes()
     headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY',
@@ -108,7 +81,12 @@ def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
 
     app = web.Application(middlewares=[local])
     app.add_routes([web.get('/',index),web.get('/control',control),*(web.get(path,image) for path in frames)])
-    attach_archive(app, templates)
+    items = attach_archive(app, templates)
+    if items:
+        accepted = Session(items, model()).clips
+        for item in items:
+            item['sim_enabled'] = (item['side'],item['id']) in accepted
+    app[CONFIG] = (items, model)
     return app
 
 
@@ -119,6 +97,17 @@ if __name__ == '__main__':
     parser.add_argument('--right-frame',type=Path,help='right wrist JPEG')
     parser.add_argument('--templates', type=Path, default=os.environ.get('WUJI_TEMPLATES'),
                         help='Optional directory containing the offline recording manifest')
+    parser.add_argument('--model',choices=('skeleton','mujoco','fr3-wuji'),default='fr3-wuji')
+    parser.add_argument('--rig-dir',type=Path,help='FR3/Wuji URDF directory including rig.json')
     args = parser.parse_args()
-    web.run_app(create_app(args.frame, args.left_frame, args.right_frame, args.templates),
+    if args.model == 'fr3-wuji':
+        from functools import partial
+        from fr3_wuji import FR3Wuji, ROOT
+        model = partial(FR3Wuji, args.rig_dir or ROOT)
+    else:
+        if args.rig_dir:
+            parser.error('--rig-dir requires --model fr3-wuji')
+        model = MujocoSkeleton if args.model=='mujoco' else Skeleton
+    Session(model=model())  # validate the rig and synthetic poses before listening
+    web.run_app(create_app(args.frame, args.left_frame, args.right_frame, args.templates, model),
                 host='127.0.0.1',port=28960)

@@ -1,0 +1,39 @@
+{
+  "description": "EXAMPLE ONLY: xyz metres, fixed-axis roll pitch yaw radians. Replace with measured transforms.",
+  "left": {
+    "base": [
+      0,
+      0.36,
+      0,
+      0,
+      0,
+      0
+    ],
+    "mount": [
+      0,
+      0,
+      0.04,
+      0,
+      0,
+      0
+    ]
+  },
+  "right": {
+    "base": [
+      0,
+      -0.36,
+      0,
+      0,
+      0,
+      0
+    ],
+    "mount": [
+      0,
+      0,
+      0.04,
+      0,
+      0,
+      0
+    ]
+  }
+}

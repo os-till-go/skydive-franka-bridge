@@ -32,7 +32,7 @@ img{visibility:hidden}
 #left,[data-arm=left]{--accent:#61e8c6}
 #right,[data-arm=right]{--accent:#8ebeff}
 #board span{color:var(--accent)}
-aside{grid-template-rows:auto 1fr auto;background:#131c26;border:1px solid #293748;padding:14px;border-radius:12px}
+aside{grid-template-rows:auto auto 1fr auto;background:#131c26;border:1px solid #293748;padding:14px;border-radius:12px}
 nav{justify-content:space-between}nav button{flex:1;padding:8px}
 [aria-pressed=true]{background:var(--accent,#d3e6f4);color:#102232;border-color:transparent;font-weight:650}
 .arms,.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -75,6 +75,16 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
 #transition strong{font-weight:500;color:#ffcb86}
 .boundary{margin-top:auto;color:#bfd0e1}#position{font-size:14px}
 @media(max-width:960px){#history{grid-template-columns:1fr}header{height:auto;padding:12px 0;flex-wrap:wrap}.card{padding:12px}table{font-size:13px}}
+#board svg{width:100%;height:100%;display:block}
+#zoom{position:absolute;right:112px;top:10px;z-index:2;padding:6px 10px;font-size:13px}
+article{grid-template-rows:auto auto 1fr auto auto auto auto;gap:6px}
+.pair{gap:5px}.pair button,article button,article select{padding:6px 2px}
+.hands{padding-top:6px}
+article output{line-height:1.45}
+#angles button{padding:4px}
+#angles{font-size:13px}
+#angles button[aria-pressed=true]{color:#102232;background:#d3e6f4}
+@media(min-width:921px){main{min-height:624px}}
 </style>
 <header><strong>Franka × Wuji</strong><span id="mode">仅模拟 · 未连接电机</span><button id="historyTab" disabled>示教回看</button><span id="net">连接中</span><button id="stop">停止模拟　Esc</button></header>
 <section id="history" hidden aria-label="真实示教回看">
@@ -123,11 +133,13 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
 <main id="simulation">
 <section id="views" aria-label="相机只读预览">
   <figure>
-    <figcaption id="topLabel">顶视</figcaption>
+    <figcaption id="topLabel">运动学模拟</figcaption>
     <div class="hint" id="empty0">等待画面</div>
     <img id="cam0" alt="顶视相机">
-    <div id="board" hidden><span id="left">左</span><span id="right">右</span></div>
-    <button id="view">模拟位置</button>
+    <div id="board"><svg viewBox="0 0 760 440" aria-label="双臂和手指关节投影">
+      <g id="left" color="#61e8c6"></g><g id="right" color="#8ebeff"></g>
+    </svg></div>
+    <button id="zoom" hidden>放大双手</button><button id="view">查看顶视</button>
   </figure>
   <figure>
     <figcaption>左腕</figcaption>
@@ -142,12 +154,14 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
 </section>
 <aside>
   <nav>步长 <button data-step="1">1 mm</button><button data-step="5">5 mm</button><button data-step="10">10 mm</button></nav>
+  <nav id="angles">角度 <button data-angle="1">1°</button><button data-angle="5">5°</button><button data-angle="10">10°</button></nav>
   <div class="arms">
     <article data-arm="left" aria-label="左臂">
       <button data-side="left">左臂　1</button>
       <output id="L">XYZ — mm<br>等待状态</output>
       <div class="pair" id="leftmoves"></div>
-      <select id="leftpreset" aria-label="预选示教"><option value="">未载入示教</option></select>
+      <div class="pair" id="leftangles"></div>
+      <select id="leftpreset" aria-label="预选示教"><option value="">合成手型</option></select>
       <button class="review" id="leftreview" disabled>回看实录</button>
       <div class="pair hands" id="lefthands"></div>
     </article>
@@ -155,39 +169,85 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
       <button data-side="right">右臂　2</button>
       <output id="R">XYZ — mm<br>等待状态</output>
       <div class="pair" id="rightmoves"></div>
-      <select id="rightpreset" aria-label="预选示教"><option value="">未载入示教</option></select>
+      <div class="pair" id="rightangles"></div>
+      <select id="rightpreset" aria-label="预选示教"><option value="">合成手型</option></select>
       <button class="review" id="rightreview" disabled>回看实录</button>
       <div class="pair hands" id="righthands"></div>
     </article>
   </div>
-  <small id="tip">模板仅预选，不执行轨迹</small>
+  <small id="tip">模板仅预选，不触发动作</small>
 </aside>
 </main>
 <footer><span role="status" id="receipt">等待模拟状态</span><small>仅离线 · 无硬件急停功能</small><button id="reset">重置模拟</button></footer>
 <script>
 const $=id=>document.getElementById(id)
-const keys={w:'Y+ 前',s:'Y− 后',a:'X− 左',d:'X+ 右',q:'Z+ 上',e:'Z− 下',o:'张开',p:'预抓',g:'握持',r:'释放'}
+const keys={w:'Y+ 前',s:'Y− 后',a:'X− 左',d:'X+ 右',q:'Z+ 上',e:'Z− 下',o:'合成张开',p:'预抓',g:'闭合 +10%',r:'释放 +10%'}
+let angle=5, watchdog
 let side='left',step=5,seq=0,pending=0,locked=true,ready=false
 const socket=new WebSocket('ws://'+location.host+'/control')
 function paint(){
-  $('tip').textContent='键盘控制'+(side==='left'?'左':'右')+'臂 · 模板仅预选，不执行轨迹'
+  $('tip').textContent='键盘控制'+(side==='left'?'左':'右')+'臂 · 先预抓，再闭合，满 100% 后释放'
   document.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===side))
   document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.step===step))
   document.querySelectorAll('[data-key]').forEach(b=>b.disabled=!ready||locked||!!pending)
+  document.querySelectorAll('[data-angle]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.angle===angle))
+  for(const arm of ['left','right'])$(arm+'preset').disabled=!ready||locked||!!pending
   $('reset').disabled=!ready||!!pending
   $('stop').disabled=!ready||locked
   $('stop').textContent=active?'停止回看　Esc':'停止模拟　Esc'
   setArchiveControls()
+}
+function watch(){
+  clearTimeout(watchdog)
+  const id=pending
+  if(id)watchdog=setTimeout(()=>{if(pending===id)disconnect()},2500)
+}
+let latest=null,zoom=false
+$('zoom').onclick=()=>{
+  zoom=!zoom
+  if(latest)for(const side of ['left','right'])drawHand(side,latest[side])
+}
+function drawHand(name,arm){
+  if(!arm.points)return
+  const x=name==='left'?190:570
+  const full=!!arm.links&&!zoom
+  const project=([a,b,c])=>{
+    if(!arm.links)return [x+.9*a+.27*b,265-.72*b+.39*a-.6*c]
+    if(full)return [379-.47*b+.13*(a-250), 355-.4*c+.12*(a-250)+.025*b]
+    const [u,v,w]=arm.palm
+    return [x-1.6*(b-v)+.52*(a-u),132-1.25*(c-w)+.7*(a-u)]
+  }
+  const origin=project(arm.palm||arm.xyz)
+  $('zoom').hidden=!arm.links||$('board').hidden
+  $('zoom').textContent=zoom?'双臂全景':'放大双手'
+  const line=(points,width,color)=>'<polyline fill="none" stroke="'+color+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+width+'" points="'+points.map(p=>p.join(',')).join(' ')+'"/>'
+  const scale=full ? .44 : 1
+  let svg=''
+  if(full){
+    const links=arm.links.map(project)
+    svg=line(links,22,'#34495b')+line(links,13,'#9baebd')
+    for(const [a,b] of links)svg+='<circle cx="'+a+'" cy="'+b+'" r="9" stroke="currentColor" stroke-width="2" fill="#172736"/>'
+    svg+=line([links.at(-1),origin],8,'currentColor')
+  }
+  svg+=line([origin,...arm.points.map(f=>project(f[0])),origin],13*scale,'#436176')
+  for(const finger of arm.points){
+    const pts=finger.map(project)
+    svg+=line(pts,8*scale,'currentColor')
+    for(const [a,b] of pts)svg+='<circle cx="'+a+'" cy="'+b+'" r="'+(3*scale)+'" fill="#0c141e"/>'
+  }
+  const label=name==='left'?'左':'右'
+  $(name).innerHTML=svg+'<text x="'+x+'" y="419" text-anchor="middle" fill="currentColor">'+label+' · '+(arm.template||'合成')+'</text>'
 }
 function send(key){
   if(active&&key!=='stop'&&key!=='reset')return
   if(!ready||socket.readyState!==1||((pending||locked)&&key!=='stop'&&key!=='reset'))return
   if(key==='reset'&&pending)return
   pending=++seq
-  socket.send(JSON.stringify({id:seq,key,side,step}))
+  const command={id:seq,key,side,step:/^(roll|pitch|yaw)[+-]$/.test(key)?angle:step}
+  if(['p','g','r','o'].includes(key))command.template=$(side+'preset').value||''
+  socket.send(JSON.stringify(command))
   paint()
-  const id=seq
-  setTimeout(()=>{if(pending===id)disconnect()},2000)
+  watch()
 }
 function disconnect(){
   ready=false;pending=0;socket.close();paint()
@@ -199,15 +259,18 @@ socket.onerror=disconnect
 socket.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.id!==pending||socket.readyState!==1||(ready&&!pending))return
-  ready=true;pending=0;locked=m.locked
-  $('net').textContent=locked?'模拟已停止':'模拟在线'
+  ready=true;pending=m.status==='running'?m.id:0;locked=m.locked
+  watch()
+  $('net').textContent=locked?'模拟已停止':pending?'模拟执行中':'模拟在线'
   $('receipt').textContent=m.message
+  if(m.hardware_enabled===false&&m.model)$('mode').textContent=m.model==='FR3Wuji'?'FR3 × Wuji 1 · 仅模拟':'仅模拟 · '+m.model
   if(active&&!locked&&m.id>0)choose(selectedSide,clip.id)
+  latest=m
   for(const [name,id,x] of [['left','L',25],['right','R',75]]){
-    const {xyz,hand}=m[name]
-    $(name).style.left=(x+xyz[0]/5)+'%'
-    $(name).style.top=(50-xyz[1]/3)+'%'
-    $(id).textContent='XYZ  '+xyz.join(' / ')+' mm\n'+hand
+    const {xyz,hand,rpy=[0,0,0],actual}=m[name]
+    drawHand(name,m[name])
+    const pct=actual==null?'':' '+actual+'%'
+    $(id).textContent='XYZ  '+xyz.join(' / ')+' mm\nRPY  '+rpy.join(' / ')+'°\n'+hand+pct
   }
   paint()
 }
@@ -218,6 +281,15 @@ for(const arm of ['left','right']) for(const [key,label] of Object.entries(keys)
   b.onclick=()=>{side=arm;send(key)}
   $(arm+('opgr'.includes(key)?'hands':'moves')).append(b)
 }
+for(const arm of ['left','right'])for(const axis of ['roll','pitch','yaw'])for(const sign of ['-','+']){
+  const b=document.createElement('button')
+  b.dataset.key=axis+sign
+  b.textContent=axis.toUpperCase()+' '+sign
+  b.setAttribute('aria-label',(arm==='left'?'左臂 ':'右臂 ')+b.textContent)
+  b.onclick=()=>{side=arm;send(b.dataset.key)}
+  $(arm+'angles').append(b)
+}
+document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{angle=+b.dataset.angle;paint()})
 document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;paint()})
 document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{step=+b.dataset.step;paint()})
 $('stop').onclick=()=>send('stop')
@@ -234,8 +306,9 @@ document.addEventListener('keydown',e=>{
 })
 $('view').onclick=()=>{
   $('board').hidden=!$('board').hidden
-  $('topLabel').textContent=$('board').hidden?'顶视':'模拟 XY 偏移'
-  $('view').textContent=$('board').hidden?'模拟位置':'返回顶视'
+  $('zoom').hidden=$('board').hidden||!latest?.left?.links
+  $('topLabel').textContent=$('board').hidden?'顶视':'运动学模拟'
+  $('view').textContent=$('board').hidden?'查看模拟':'查看顶视'
 }
 function preview(index,path){
   const img=$('cam'+index),hint=$('empty'+index)
@@ -489,11 +562,11 @@ function initArchive(){
     for(const arm of ['left','right']){
       const choices=items.filter(x=>x.side===arm)
       const list=$(arm+'preset')
-      list.replaceChildren(new Option('示教 · 仅预选',''),...choices.map(x=>new Option(categories[x.category]+' · '+x.id,x.id)))
+      list.replaceChildren(new Option('合成手型',''),...choices.map(x=>new Option((x.sim_enabled?'':'仅回看 · ')+categories[x.category]+' · '+x.id,x.id)))
       $(arm+'review').onclick=()=>switchView(true,arm,list.value)
     }
     setArchiveControls()
-    if(!items.length)$('tip').textContent='未配置实录目录'
+    if(!items.length)$('tip').textContent='合成手型 · 预抓 → 闭合 → 释放'
   }).catch(()=>{$('receipt').textContent='示教目录加载失败'})
 }
 if(typeof window!=='undefined')initArchive()
