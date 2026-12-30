@@ -4,6 +4,23 @@
 
 [Wuji-Hand-Library 手形库](https://github.com/os-till-go/Wuji-Hand-Library) · [示教回看](docs/hand-review.md) · [项目结构](docs/architecture.md) · [验证结果](docs/verification.md) · [验收清单](TODO.md)
 
+## 双臂快捷键练习
+
+[下载 FR3-Keyboard.html](https://github.com/os-till-go/skydive-franka-bridge/raw/refs/heads/main/releases/FR3-Keyboard.html) · [查看源码](releases/FR3-Keyboard.html)
+
+下载后用浏览器打开单个 HTML 文件，切到英文输入法。按 `Enter` 开启练习，再依次按 `5 J J I M N`。右手向左移动两步、向前一步，对准白圈后预抓、包握。也可点击页面上的键帽。
+
+| 操作 | 左臂 | 右臂 |
+|---|---|---|
+| 上、前、下 | Q W E | U I O |
+| 左、后、右 | A S D | J K L |
+| 临时旋转 | 按住 Shift 加左臂移动键 | 按住 Shift 加右臂移动键 |
+| 包握、预抓、松开 10 个百分点、张开 | Z X C V | N M 逗号 句号 |
+
+数字键 `1–5` 同时调整两臂步长，默认第 3 档。按 `Esc` 或切出窗口会暂停，长按不连发。页面分别记录动作数、切档数和用时。
+
+练习数据只在本页更新。手形百分比仅作交互示意，页面不读取示教、不连接控制服务，也不模拟接触或碰撞。下方的 SSH 操作台独立运行。
+
 ## Windows 操作与抓瓶实验
 
 - [Windows 浏览器通过 SSH 访问 Ubuntu](docs/windows-bridge.md) 包含现有模拟页面启动命令、跨机验收表、人工与 Skydive 共用界面的设计，以及现场后端接口审查。

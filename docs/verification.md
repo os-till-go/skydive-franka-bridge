@@ -13,6 +13,12 @@
 
 Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、接触保护和硬件急停均未验收。
 
+## 离线快捷键练习
+
+[单文件页面](../releases/FR3-Keyboard.html) 的 4 项 Node.js 测试通过。测试用模拟 DOM 调用页面事件处理函数，覆盖两种步长的对准练习、Shift 临时旋转、过滤长按重复事件、点击、停止、失焦及重置。
+
+同一个右手练习目标为向左 100 mm、向前 50 mm，随后预抓、包握。默认 10 mm 步长用 17 个动作，切换到 50 mm 用 5 个动作加 1 次切档。计数不含启动键，仅反映这道练习的输入次数。浏览器渲染、模型操作延迟和真机用时仍待实测。
+
 ## 本地验证
 
 在主项目根目录运行。完整检查需配套实录和本地运动学依赖，缺少这些依赖时相应测试会跳过。
@@ -22,6 +28,7 @@ export PYTHONPATH=../Wuji-Hand-Library
 export WUJI_TEMPLATES=../Wuji-Hand-Library/hand_pose_library/grasp_templates
 export PLANNER_ROOT=../wuji-bottle-agent
 python3 -m unittest discover -s tests -v
+node --test tests/keyboard.test.js
 node tests/panel.test.js
 node tests/demo.test.js
 ```

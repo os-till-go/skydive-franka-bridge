@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>FR3 × Wuji · 双臂快捷操作</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101114;color:#f4f5f7;font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif;--a:#ffba63;--b:#71d7d1;--mut:#acafb9}main{max-width:1120px;margin:auto;padding:20px}header,.row,.tabs{display:flex;align-items:center;justify-content:space-between;gap:8px}h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:.2px}h2{font-size:17px}small,.mut{font-size:12px;color:var(--mut)}.mono,b,.key strong{font-family:ui-monospace,Consolas,monospace}button{cursor:pointer;background:#1e2026;border:1px solid #3b3d45;border-radius:9px;color:inherit;padding:9px;font:inherit;touch-action:manipulation}button:hover:enabled{background:#34363e;border-color:#a2a7b0}button:focus-visible{outline:2px solid var(--b)}button:disabled{opacity:.54;cursor:default}header{padding-bottom:16px;border-bottom:1px solid #303137}.pill{font-size:12px;background:#322a20;border:1px solid #56412a;color:var(--a);padding:5px 11px;border-radius:18px}.layout{display:grid;grid-template-columns: .86fr 1.65fr;gap:16px;margin-top:16px}.panel,article{border:1px solid #33363e;background:#1b1d22;border-radius:14px;padding:15px;min-width:0}.operator{display:flex;flex-direction:column;gap:11px;min-width:0}.arms{display:grid;grid-template-columns:1fr 1fr;gap:11px}article{--c:var(--a)}article+article{--c:var(--b)}article.active{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}article h2,article output{color:var(--c)}.tabs{background:#141519;padding:3px;border-radius:9px;gap:3px;margin:10px 0}.tabs button{flex:1;font-size:13px;border:0;padding:7px 2px;background:transparent}.tabs .sel,.tabs .sel:hover:enabled,.key:active:enabled,.key.on:enabled{background:#f3f4f6;color:#15161b}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:7px 0 12px}.key{display:flex;flex-direction:column;align-items:center;background:#141519;gap:2px;font-size:12px;min-width:0;padding:8px 1px}.key strong{font-size:19px}.hand{grid-template-columns:repeat(4,1fr)}.hand strong{font-size:16px}.bar{height:6px;background:#373941;border-radius:7px;overflow:hidden;margin:9px 0}.bar i{display:block;background:var(--c);height:100%;width:0}output{font-size:13px}.read{padding-top:9px;border-top:1px solid #383b44;font:13px/1.7 Consolas,monospace;white-space:pre}.toggle{font-weight:600;letter-spacing:.4px;background:#263c37;color:#9df6d5;border-color:#436b61;min-width:128px}.stop{background:#412328;color:#ff999d;border-color:#7c393f;width:100%;font-weight:650;font-size:16px}.stop:hover:enabled{background:#662f36}#step{margin:7px 0 0}.sidebar{display:flex;flex-direction:column;gap:14px}svg{display:block;width:100%;background:#141519;border-radius:10px;margin:13px 0}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:13px 0}.metrics b{display:block;font-size:22px;font-weight:500}.note{color:#bec3ce;font-size:13px;line-height:1.8}.tiny{font-size:12px;padding:5px 10px}#log{font-size:13px;line-height:2;list-style:none;padding:0;margin:7px 0 0;min-height:78px}#log li{border-top:1px solid #34363d}kbd{border:1px solid #41444e;border-radius:4px;padding:1px 5px;background:#22242b;color:white}.caption{font-size:11px;letter-spacing:1.5px;color:var(--mut)}.sub{padding:12px 15px}#hint{color:#a9eee6}footer{padding:12px 0;color:var(--mut);font-size:12px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.operator{grid-row:1}.sidebar{display:grid;grid-template-columns:1fr 1fr}}@media(max-width:570px){main{padding:9px}.panel,article{padding:8px}.arms{gap:6px}.key,.read,.tabs button,small,.mut,output{font-size:11px}.keys{gap:3px}h1,h2{font-size:15px}.pill{font-size:10px}.sidebar{grid-template-columns:1fr}.toggle{min-width:92px}.key strong{font-size:16px}#step button{font-size:10px}.read{white-space:pre-wrap}}
+</style>
+<main>
+<header><div><div class="caption">FRANKA FR3 &nbsp; / &nbsp; WUJI HAND</div><h1>双臂快捷操作台</h1></div><span class="pill">离线练习 · 未连接硬件</span></header>
+<div class="layout">
+<div class="sidebar">
+<section class="panel"><div class="row"><h2>俯视练习</h2><span class="mut">相对坐标 · mm</span></div>
+<svg viewBox="0 0 330 202" aria-label="左右手相对位置与练习目标">
+<defs><pattern id="grid" width="20" height="20" x="5" y="0" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2a2d35"/></pattern></defs>
+<rect width="330" height="202" fill="url(#grid)"/><path d="M165 0V202M0 100H330" stroke="#454853" stroke-dasharray="3 5"/>
+<g fill="#969da7" font-size="11"><text x="14" y="20">↑ 前</text><text x="283" y="189">右 →</text></g>
+<g stroke="#f1f2f4" fill="none"><circle cx="205" cy="80" r="16" stroke-dasharray="3 2"/><circle cx="205" cy="80" r="4"/></g><text x="205" y="54" text-anchor="middle" fill="#cdd0da" font-size="11">对准点</text>
+<g id="dot0" transform="translate(85 100)"><circle r="12" fill="#ffba63"/><text y="4" text-anchor="middle" font-weight="bold">L</text></g>
+<g id="dot1" transform="translate(245 100)"><circle r="12" fill="#71d7d1"/><text y="4" text-anchor="middle" font-weight="bold">R</text></g>
+</svg>
+<div class="row"><strong id="goal">右手对准练习</strong><button class="tiny" id="reset">重置练习</button></div>
+<p class="note" id="delta"></p><p class="note">让右手中心对准白圈，选择预抓，再包握。只计按键与点击，动作结果由本页模拟。</p>
+<div class="metrics"><div><small>动作数</small><b id="n">0</b></div><div><small>切档数</small><b id="switches">0</b></div><div><small>用时 / 秒</small><b id="timer">0.0</b></div></div>
+<small>首个动作开始计时，失焦暂停。可比较粗调和连续微调的操作成本。</small></section>
+<section class="panel"><div class="row"><h2>模拟回执</h2><span class="caption">LOCAL</span></div><ol id="log"></ol></section>
+</div>
+<div class="operator">
+<div class="row panel sub"><button class="toggle" id="enable">开启练习</button><span id="hint" role="status">点击开启，或按 Enter</span></div>
+<div class="arms" id="arms"></div>
+<section class="panel sub"><div class="row"><strong>双臂步长</strong><small>数字键 1–5 · 平移 / 旋转</small></div><div id="step" class="tabs"></div></section>
+<button id="stop" class="stop">▢　停止练习　Esc</button>
+</div></div>
+<footer>按住 <kbd>Shift</kbd> 临时旋转，松开恢复原模式。单击或单按执行一步，长按不连发。图中仅显示平面位置，姿态与高度见面板。无物理仿真、碰撞检查或设备通信。</footer>
+</main>
+<script>
+const $=s=>document.getElementById(s), keys=['QWEASDZXCV','UIOJKLNM,.'], sides=['左','右'],steps=[[1,1],[5,2],[10,5],[20,10],[50,15]];
+let state,live=false,shift=false,step,actions,switches,start=0,elapsed=0,done=false,active=-1,stage=0;
+const clock=()=>performance.now();
+const blank=()=>({q:[0,0,0,0,0,0],turn:false,hand:'张开',curl:0,last:'等待指令'});
+function historyLine(msg){let li=document.createElement('li');li.textContent=msg;$('log').prepend(li);while($('log').children.length>3)$('log').lastChild.remove()}
+function freeze(){if(start)elapsed+=clock()-start;start=0}
+function reset(){live=false;shift=false;state=[blank(),blank()];step=2;actions=switches=elapsed=start=stage=0;done=false;active=-1;$('log').replaceChildren();historyLine('就绪 · 无网络连接');render()}
+const keyButton=(i,j)=>'<button class="key" id="k'+i+j+'" data-i="'+i+'" data-j="'+j+'"><strong>'+keys[i][j]+'</strong><span></span></button>';
+for(let i=0;i<2;i++){
+const block=document.createElement('article');block.id='a'+i;
+block.innerHTML='<div class="row"><h2>'+sides[i]+'臂　'+(i?'R':'L')+'</h2><output id="last'+i+'"></output></div><div class="tabs"><button id="m'+i+'">平移</button><button id="r'+i+'">旋转</button></div><small id="size'+i+'"></small><div class="keys">'+Array.from({length:6},(_,j)=>keyButton(i,j)).join('')+'</div><div class="row"><small>Wuji 手形</small><output id="h'+i+'"></output></div><div class="bar"><i id="bar'+i+'"></i></div><div class="keys hand">'+Array.from({length:4},(_,j)=>keyButton(i,j+6)).join('')+'</div><div class="read" id="q'+i+'"></div>';
+$('arms').append(block);
+for(const mode of ['m','r'])$(mode+i).onclick=()=>{state[i].turn=mode==='r';render()}
+}
+steps.forEach(([mm,d],i)=>{let b=document.createElement('button');b.textContent=mm+' mm / '+d+'°';b.onclick=()=>setStep(i);$('step').append(b)});
+function setStep(i){if(step!==i){step=i;if(!done)switches++;render()}}
+function render(){
+$('enable').textContent=live?'暂停练习':done?'再练一次':'开启练习';$('enable').setAttribute('aria-pressed',String(live));
+$('hint').textContent=!live?'已停用 · Enter 开启':shift?'Shift · 临时旋转':'已启用 · 单按一步';
+for(const [i,s] of state.entries()){
+const t=shift||s.turn,labels=t?['滚转 −','俯仰 +','滚转 +','偏航 −','俯仰 −','偏航 +']:['上','前','下','左','后','右'];
+$('a'+i).classList.toggle('active',active===i);$('last'+i).textContent=s.last;
+$('m'+i).classList.toggle('sel',!t);$('r'+i).classList.toggle('sel',t);$('size'+i).textContent=t?'每次旋转 '+steps[step][1]+'°':'每次平移 '+steps[step][0]+' mm';
+[...labels,'包握','预抓','松10%','张开'].forEach((label,j)=>{let k=$('k'+i+j);k.disabled=!live;k.lastChild.textContent=label;k.setAttribute('aria-label',sides[i]+'臂 '+keys[i][j]+' '+label)});
+$('h'+i).textContent=s.hand+' '+s.curl+'%';$('bar'+i).style.width=s.curl+'%';
+$('q'+i).textContent='XYZ  '+s.q.slice(0,3).join('  ')+' mm\nRPY  '+s.q.slice(3).join('  ')+' °';
+$('dot'+i).setAttribute('transform','translate('+((i?245:85)+s.q[0]*.4)+' '+(100-s.q[1]*.4)+')')
+}
+[...$('step').children].forEach((el,i)=>el.classList.toggle('sel',i===step));
+$('n').textContent=actions;$('switches').textContent=switches;
+const [x,y,z]=state[1].q;
+$('delta').textContent=done?'本轮已完成，可重置计时。':stage?'已对准并预抓，按 N 包握。':'剩余位移 ΔXYZ = '+[-100-x,50-y,-z].join(' / ')+' mm';
+$('goal').textContent=done?'✓ 练习完成':'右手对准练习';tick()
+}
+function pause(msg){freeze();shift=false;live=false;active=-1;historyLine(msg);render()}
+function toggle(){if(done)reset();if(live)return pause('已暂停');live=true;historyLine('已启用 · 单按一步');render()}
+function act(i,j){
+if(!live)return;
+let s=state[i],t=shift||s.turn,k=$('k'+i+j),u=steps[step][+t];
+if(done)return; if(!done){if(!start)start=clock();actions++}
+active=i;k.classList.add('on');clearTimeout(k.timer);k.timer=setTimeout(()=>k.classList.remove('on'),160);
+if(j<6){
+const axis=(t?[3,4,3,5,4,5]:[2,1,2,0,1,0])[j],d=u*(t?[-1,1,1,-1,-1,1]:[1,1,-1,-1,-1,1])[j];
+if(Math.abs(s.q[axis]+d)>180){s.last='超练习范围'}else{s.q[axis]+=d;s.last=k.lastChild.textContent+' '+u+(t?'°':' mm')}
+}else{
+s.curl=[100,30,Math.max(0,s.curl-10),0][j-6];s.hand=['包握','预抓',s.curl?'松开':'张开','张开'][j-6];s.last=s.hand
+}
+historyLine('#'+actions+'　'+sides[i]+' · '+keys[i][j]+'　'+s.last);
+if(i===1&&!done){
+let [x,y,z]=s.q,aligned=x===-100&&y===50&&z===0;
+if(!aligned||j>7)stage=0;
+if(aligned&&j===7)stage=1;
+if(aligned&&stage&&j===6){done=true;freeze();historyLine('已完成 · 仅为按键练习');live=false;shift=false}
+}
+render()
+}
+$('stop').onclick=()=>pause('停止 · 无待执行指令');$('reset').onclick=reset;$('enable').onclick=toggle;
+$('arms').addEventListener('click',e=>{let k=e.target.closest('.key');if(k)act(+k.dataset.i,+k.dataset.j)});
+document.addEventListener('keydown',e=>{
+if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+let k=e.key.toUpperCase();
+if(k==='ESCAPE'){e.preventDefault();if(!e.repeat)pause('Esc · 已停止');return}
+if(k==='ENTER'){e.preventDefault();if(!e.repeat)toggle();return}
+if(e.repeat)return;
+if(k==='SHIFT'){shift=true;render();return}
+if(e.code.startsWith('Digit'))k=e.code.slice(5);
+if(/^[1-5]$/.test(k)){setStep(+k-1);return}
+if(!live)return;
+if(e.code==='Comma')k=',';if(e.code==='Period')k='.';
+for(let i=0;i<2;i++){let j=keys[i].indexOf(k);if(j>=0){e.preventDefault();act(i,j);break}}
+});
+document.addEventListener('keyup',e=>{if(e.key==='Shift'){shift=e.shiftKey;render()}});
+window.addEventListener('blur',()=>{if(live)pause('窗口失焦 · 已暂停');else{shift=false;render()}});
+function tick(){$('timer').textContent=((elapsed+(start?clock()-start:0))/1000).toFixed(1)}
+setInterval(tick,100);reset()
+</script>
+</html>
