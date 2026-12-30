@@ -53,6 +53,10 @@ footer{min-height:56px;justify-content:space-between}
 #clipName{font-size:20px}#scrub{flex:1;min-width:60px;accent-color:#61e8c6}
 #marks{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 23px}
 #marks button{flex:auto;padding:8px 4px;font-size:14px}
+#actions{display:grid;gap:8px;border-block:1px solid #31404f;padding:12px 0}
+#actions button{font-size:14px;padding:8px 2px}
+#actions button[data-motion]{color:#8be6d5}
+#actionSource{line-height:1.6}
 #frame,#actual,#position{font-variant-numeric:tabular-nums;color:#a8e6dc}
 #track{height:7px;background:#28384c;border-radius:5px;margin:14px 0}
 #fill{height:100%;background:#61e8c6;border-radius:5px}
@@ -87,7 +91,7 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
       <input id="scrub" type="range" aria-label="原始帧" step="1">
       <span id="frame"></span>
     </div>
-    <div id="marks"><button id="openRef" hidden>张开参考</button></div>
+    <div id="marks"><button id="legacyOpen" hidden>张开参考</button></div>
     <div class="titlebar"><strong id="stage"></strong><span id="actual"></span></div>
     <div id="track"><div id="fill"></div></div>
     <div class="steps">
@@ -106,6 +110,16 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
     <div class="titlebar"><strong>抓取示教</strong><small>原始记录 · 30 Hz</small></div>
     <div class="pair"><button data-history="left">左手</button><button data-history="right">右手</button></div>
     <select id="recording" aria-label="历史示教"></select>
+    <section id="actions" hidden aria-label="独立动作">
+      <div class="titlebar"><strong>独立动作</strong><small>仅回看 · 自动切换来源</small></div>
+      <nav aria-label="独立动作预演">
+        <button id="openRef" data-action="open">张开</button>
+        <button data-action="pregrasp">预抓</button>
+        <button data-action="wrap" data-motion>▶ 包握</button>
+        <button data-action="release" data-motion>▶ 释放</button>
+      </nav>
+      <small id="actionSource"></small>
+    </section>
     <div id="reviewStatus"></div>
     <div class="titlebar"><strong>手部实测角</strong><small>rad</small></div>
     <table><thead><tr><th>手指</th><th>J1</th><th>J2</th><th>J3</th><th>J4</th></tr></thead><tbody id="joints"></tbody></table>
@@ -268,8 +282,13 @@ function preview(index,path){
 const categories={water_bottle_side:'矿泉水 · 侧上方',thin_bottle_top:'细高瓶 · 正上方',thin_bottle_diagonal:'细高瓶 · 斜上方',unknown:'细高瓶 · 方向待核'}
 const stages={start:'接近',pregrasp:'预抓',closed:'闭合结束',grasp:'握持',release_start:'松手开始',release:'释放',end:'撤手'}
 let archive=[], clip=null, active=false, movie=$('movie'), selectedSide='right'
-let lastRequest=null, openReview=location.hash==='#review'
+let lastRequest=null, openReview=location.hash==='#review', previewTick=null
 function freeze(){
+  if(previewTick!==null){
+    cancelAnimationFrame(previewTick)
+    $('request').textContent='单段预演已停止'
+  }
+  previewTick=null
   movie.pause?.()
   $('play').textContent='播放实录'
 }
@@ -280,15 +299,80 @@ function setArchiveControls(){
   if(disabled)freeze()
   if(!disabled&&archive.length&&openReview){
     openReview=false
-    switchView(true,'right','right_01')
+    switchView(true,archive.some(x=>x.side==='right')?'right':'left','right_01')
   }
 }
 function selectFrame(frame){
   if(!clip||locked||!ready||pending)return
-  freeze()
+  clearRequest()
+  seekFrame(frame)
+}
+function seekFrame(frame){
   const index=frame-clip.rows.landmarks.start
   movie.currentTime=(index+0.1)/30
   displayFrame(index)
+}
+function previewAction(source,name){
+  if(!active||locked||!ready||pending)return
+  const action=source.actions[name]
+  if(clip!==source)choose(source.side,source.id)
+  selectFrame(action.start)
+  if(!action.phase){
+    if(name==='pregrasp'){
+      $('phase').value='close'
+      $('percent').value='0'
+    }
+    $('request').textContent=(name==='open'?'张开参考 · 未测量物体净空':'预抓 · 包握起点')+' · '+source.id+' · 帧 '+action.start
+    return
+  }
+  const label=(name==='wrap'?'包握':'释放')+' · '+source.id+' · 帧 '+action.start+'–'+action.end
+  $('phase').value=action.phase
+  $('percent').value='0'
+  $('request').textContent='单段预演 · '+label
+  $('play').textContent='暂停预演'
+  // Seek a paused video so a delayed callback can never play into the next stage.
+  let startTime=null,frame=action.start
+  const tick=now=>{
+    if(movie.readyState>=2&&!movie.seeking){
+      startTime??=now
+      const target=Math.min(action.end,action.start+Math.floor((now-startTime)*30/1000))
+      if(target!==frame){
+        frame=target
+        seekFrame(frame)
+      }
+      if(frame===action.end){
+        freeze()
+        $('percent').value='100'
+        $('request').textContent='预演结束 · '+label
+        return
+      }
+    }
+    previewTick=requestAnimationFrame(tick)
+  }
+  previewTick=requestAnimationFrame(tick)
+}
+function buildActions(choices){
+  const notes=[]
+  for(const b of document.querySelectorAll('[data-action]')){
+    const name=b.dataset.action,source=choices.find(x=>x.actions[name])
+    b.hidden=!source
+    if(!source)continue
+    const {start,end}=source.actions[name]
+    b.title=source.id+' · 帧 '+start+(end===start?'':'–'+end)
+    b.onclick=()=>previewAction(source,name)
+    if(name==='open')notes.push('张开 '+source.id+' · 帧 '+start)
+    if(name==='pregrasp')notes.push('预抓、包握和释放 '+source.id)
+  }
+  $('actions').hidden=!notes.length
+  $('actionSource').textContent=notes.join('　')
+  // Older archives may have an Open landmark without an independent review.
+  const ref=choices.find(x=>Number.isInteger(x.open_frame)&&!x.actions.open)
+  $('legacyOpen').hidden=!ref
+  if(ref)$('legacyOpen').onclick=()=>{
+    if(clip!==ref)choose(ref.side,ref.id)
+    selectFrame(ref.open_frame)
+    $('request').textContent='张开参考 · '+ref.id+' · 仅回看，未列入独立动作'
+  }
 }
 function buildChecks(){
   const c=clip.checks, grid=$('checksGrid')
@@ -315,7 +399,6 @@ function buildChecks(){
       b.title=intervals.map(([a,z])=>a+'–'+z).join('、')||'未检出异常'
       b.onclick=()=>{
         const next=intervals.find(([a])=>a>+$('scrub').value)||intervals[0]
-        clearRequest()
         selectFrame(next[0])
       }
       for(const [a,z] of intervals){
@@ -370,6 +453,7 @@ function showTransition(data){
 }
 function query(phase,percent){
   if(!clip||locked||!ready||pending)return
+  freeze()
   lastRequest={phase,percent}
   $('phase').value=phase
   $('percent').value=String(percent)
@@ -378,13 +462,14 @@ function query(phase,percent){
     const span=clip.transition[phase][percent/10-1]
     $('request').textContent+=' · '+(percent-10)+'–'+percent+'% 用时 '+Math.round(span.elapsed_ms)+' ms · 最大角差 '+jointLabel(span.joint)+' '+span.rad.toFixed(3)+' rad'
   }
-  selectFrame(clip.rows.landmarks.start+clip.rows[phase].index[percent])
+  seekFrame(clip.rows.landmarks.start+clip.rows[phase].index[percent])
 }
 function nextStep(phase){
   const percent=lastRequest?.phase===phase?lastRequest.percent:0
   query(phase,Math.min(100,percent+10))
 }
 function clearRequest(){
+  freeze()
   lastRequest=null
   $('request').textContent='未请求进度 · 点击 +10% 从该阶段起点开始'
 }
@@ -392,7 +477,6 @@ function choose(arm,id){
   if(locked||!ready||pending)return
   const choices=archive.filter(x=>x.side===arm)
   if(!choices.length)return
-  freeze()
   clearRequest()
   selectedSide=arm
   clip=choices.find(x=>x.id===id)||choices[0]
@@ -403,17 +487,7 @@ function choose(arm,id){
   $('clipName').textContent=(arm==='left'?'左手':'右手')+' · '+label(clip)
   $('source').textContent='第 '+clip.dataset+' 组 / EP '+clip.episode+' / '+clip.frames+' 帧'
   $('wristLabel').textContent=arm==='left'?'左腕':'右腕'
-  const ref=choices.find(x=>Number.isInteger(x.open_frame))
-  $('openRef').hidden=!ref
-  if(ref){
-    $('openRef').title='切换到同侧 '+ref.id+' 第 '+ref.open_frame+' 帧'
-    $('openRef').onclick=()=>{
-      if(clip!==ref)choose(arm,ref.id)
-      clearRequest()
-      selectFrame(ref.open_frame)
-      $('request').textContent='张开参考 · '+ref.id+' · 未测量物体净空'
-    }
-  }
+  buildActions(choices)
   $('scrub').min=clip.rows.landmarks.start
   $('scrub').max=clip.rows.landmarks.end
   const warnings=clip.review_reasons.map(k=>({state:'实测越界',action:'指令越界',collision:'网格相交',direction:'方向待核'})[k])
@@ -445,13 +519,13 @@ function switchView(history,arm,id){
   if(history)choose(arm,id)
 }
 function initArchive(){
-  const percentages=[0,10,20,25,30,40,50,60,70,75,80,90,100]
+  const percentages=Array.from({length:101},(_,i)=>i)
   $('percent').replaceChildren(...percentages.map(n=>new Option(n+'%',String(n))))
   $('joints').innerHTML=['拇指','食指','中指','无名指','小指'].map(label=>'<tr><th>'+label+'</th>'+'<td></td>'.repeat(4)+'</tr>').join('')
   for(const [key,title] of Object.entries(stages)){
     const b=document.createElement('button')
     b.textContent=title
-    b.onclick=()=>{clearRequest();selectFrame(clip.rows.landmarks[key])}
+    b.onclick=()=>selectFrame(clip.rows.landmarks[key])
     $('marks').append(b)
   }
   const update=t=>{
@@ -465,19 +539,24 @@ function initArchive(){
     movie.requestVideoFrameCallback(tick)
   }else movie.ontimeupdate=()=>update(movie.currentTime)
   movie.onpause=()=>{
-    if(active&&ready&&!movie.seeking&&!movie.ended&&!lastRequest)
+    if(active&&ready&&!locked&&previewTick===null&&!movie.seeking&&!movie.ended&&!lastRequest)
       displayFrame(Math.floor(movie.currentTime*30))
   }
   movie.onended=()=>{freeze();if(active&&!locked)displayFrame(clip.frames-1)}
   movie.onerror=()=>{freeze();$('request').textContent='实录加载失败，请检查视频文件'}
   $('play').onclick=()=>{
+    if(previewTick!==null){
+      freeze()
+      $('request').textContent='预演已暂停 · 再次点击动作从头预演'
+      return
+    }
     if(!movie.paused)return freeze()
     clearRequest()
     if(movie.ended)movie.currentTime=0
-    movie.play().catch(()=>freeze())
+    movie.play().catch(e=>{if(e.name!=='AbortError')freeze()})
     $('play').textContent='暂停回看'
   }
-  $('scrub').oninput=e=>{clearRequest();selectFrame(+e.target.value)}
+  $('scrub').oninput=e=>selectFrame(+e.target.value)
   $('close10').onclick=()=>nextStep('close')
   $('release10').onclick=()=>nextStep('release')
   $('seek').onclick=()=>query($('phase').value,+$('percent').value)

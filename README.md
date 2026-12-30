@@ -14,7 +14,7 @@ python3 -m pip install -r requirements-panel.txt
 python3 panel.py --templates ../Wuji-Hand-Library/hand_pose_library/grasp_templates
 ```
 
-打开 [示教回看](http://127.0.0.1:28960/#review)，选择手侧和实录。点击「闭合 +10%」或「释放 +10%」，同步查看顶视、腕部、关节角和法兰位置。只使用[双臂模拟](http://127.0.0.1:28960/)时可直接运行 `python3 panel.py`。
+打开 [示教回看](http://127.0.0.1:28960/#review)，选择手侧，在[独立动作](docs/actions.md)中查看张开、预抓，或单段预演包握和释放。也可选择实录，按 10% 步进查看顶视、腕部、关节角和法兰位置。只使用[双臂模拟](http://127.0.0.1:28960/)时可直接运行 `python3 panel.py`。
 
 | 推荐实录 | 抓法 | 离线检查 |
 |---|---|---|

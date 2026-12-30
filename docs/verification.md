@@ -5,10 +5,11 @@
 | 范围 | 已验证结果 |
 |---|---|
 | 真实示教 | 6 段、2,530 帧，闭合与释放共 120 个进度区间可回查 |
+| [独立动作](actions.md) | 两侧 4 次静态查询、404 次进度查询与原始记录一致。Chrome 验证单段预演止于末帧，查询和预演未发送模拟命令 |
 | 限位与相交 | 左手 `l02_ep22` 和右手 `r03_ep06` 全段通过三套限位、两套手部网格检查 |
 | 操作台 | Linux Chrome 已验证换侧、播放、进度查询、异常跳转、停止、重置和断联冻结 |
 | 单臂仿真 | 6 个场景均可回放，两个体验包内嵌页面和轨迹一致 |
-| 自动化测试 | Linux 下 Python 13 项、单臂 Node.js 4 项及双臂交互检查通过 |
+| 自动化测试 | Linux 下 Python 19 项、单臂 Node.js 4 项及双臂交互检查通过 |
 
 Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、接触保护和硬件急停均未验收。
 
@@ -17,6 +18,7 @@ Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、�
 在主项目根目录运行。完整检查需配套实录和本地运动学依赖，缺少这些依赖时相应测试会跳过。
 
 ```bash
+export PYTHONPATH=../Wuji-Hand-Library
 export WUJI_TEMPLATES=../Wuji-Hand-Library/hand_pose_library/grasp_templates
 export PLANNER_ROOT=../wuji-bottle-agent
 python3 -m unittest discover -s tests -v
@@ -24,4 +26,12 @@ node tests/panel.test.js
 node tests/demo.test.js
 ```
 
-只运行基础测试时，取消设置未安装依赖对应的环境变量。
+源时间核对需要 NumPy 和配套手形库。只运行基础测试时，取消设置未安装依赖对应的环境变量。
+
+独立动作的浏览器测试需要 Chrome。先在一个终端按[启动说明](hand-review.md#启动)加载完整实录，再在另一终端执行以下命令。Playwright 只安装在临时目录。
+
+```bash
+browser_test_dir=$(mktemp -d)
+npm install --prefix "$browser_test_dir" playwright-core
+NODE_PATH="$browser_test_dir/node_modules" node tests/actions.browser.js
+```

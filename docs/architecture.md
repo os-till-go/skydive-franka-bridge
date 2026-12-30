@@ -6,6 +6,7 @@
 |---|---|---|
 | 双臂模拟 | [panel.py](../panel.py) · [panel.html](../panel.html) | `/control` 接收手侧、步长和操作，返回相对位移、手形意图和停止状态 |
 | 示教回看 | [archive.py](../archive.py) | `GET /archive` 提供帧索引和检查结果，`GET /archive/{side}/{key}` 提供顶视与腕部配对视频 |
+| [独立动作](actions.md) | [archive.py](../archive.py) · [audit_actions.py](../audit_actions.py) | `GET /actions/{side}/{name}` 查询实录手形，离线脚本核对原始角度与时间戳 |
 | 相机预览 | [camera.py](../camera.py) | 独立进程写入本地 JPEG，操作台只读最近画面 |
 | 单臂仿真 | [demo/](../demo/) · [serve.py](../serve.py) | 点选目标后从 6 条轨迹中读取预演数据，浏览器回放并导出 JSON |
 | 体验包 | [package_demo.py](../package_demo.py) | 将页面和轨迹打包为 Windows、macOS ZIP |
