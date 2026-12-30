@@ -54,7 +54,7 @@ python3 panel.py
 
 ## 右手几何复核与验收条件
 
-[手形库复核报告](https://github.com/os-till-go/Wuji-Hand-Library/blob/main/RIGHT_REVIEW.md)和[实拍投影](https://github.com/os-till-go/Wuji-Hand-Library/blob/main/hand_pose_library/grasp_templates/right_review.jpg)在同级手形库中分别对应 `RIGHT_REVIEW.md` 和 `hand_pose_library/grasp_templates/right_review.jpg`。
+已发布的[手形库静态对照](https://github.com/os-till-go/Wuji-Hand-Library/blob/f758cda0904f034305a707b94cb8fee8293f9653/STATIC.md)记录了左右手的指尖间距。现场工作副本另存右手复核报告 `RIGHT_REVIEW.md` 和实拍投影 `hand_pose_library/grasp_templates/right_review.jpg`。
 
 现场 Home 和 Open 与操作台同名参考来自不同记录。12 月 29 日 16:44 的留出组中，现场食指 J2 视觉偏角将食中指间距误差从 17.91 降至 0.59 mm，中指与无名指仍差 4.81 mm。右手 01 和 r03_ep06 共 620 帧均不符合现场标定姿态，包括 r03_ep06 第 1991–2046 帧的整个闭合过程。历史帧保持原值，预抓和闭合的三维实测误差仍缺失。
 
