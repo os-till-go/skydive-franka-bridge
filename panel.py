@@ -91,6 +91,10 @@ def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
     async def index(request):
         return web.Response(body=page,content_type='text/html',headers=headers)
 
+    async def practice(request):
+        path = Path(__file__).resolve().parent / "releases" / "FR3-Keyboard.html"
+        return web.FileResponse(path, headers=headers)
+
     async def image(request):
         frame = frames.get(request.path)
         if frame is None:
@@ -107,7 +111,7 @@ def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
         return web.Response(body=raw,content_type='image/jpeg',headers=headers)
 
     app = web.Application(middlewares=[local])
-    app.add_routes([web.get('/',index),web.get('/control',control),*(web.get(path,image) for path in frames)])
+    app.add_routes([web.get('/',index),web.get('/practice',practice),web.get('/control',control),*(web.get(path,image) for path in frames)])
     attach_archive(app, templates)
     return app
 

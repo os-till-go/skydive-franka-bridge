@@ -4,11 +4,13 @@
 
 [Wuji-Hand-Library 手形库](https://github.com/os-till-go/Wuji-Hand-Library) · [示教回看](docs/hand-review.md) · [项目结构](docs/architecture.md) · [验证结果](docs/verification.md) · [验收清单](TODO.md)
 
-## 双臂快捷键练习
+## 双臂快捷键与视觉对准练习
 
-[下载 FR3-Keyboard.html](https://github.com/os-till-go/skydive-franka-bridge/raw/refs/heads/main/releases/FR3-Keyboard.html) · [查看源码](releases/FR3-Keyboard.html)
+[下载 FR3-Keyboard.html（v0.2.0）](https://github.com/os-till-go/skydive-franka-bridge/releases/download/v0.2.0/FR3-Keyboard.html) · [查看源码](releases/FR3-Keyboard.html)
 
 下载后用浏览器打开单个 HTML 文件，切到英文输入法。按 `Enter` 开启练习，再依次按 `5 J J I M N`。右手向左移动两步、向前一步，对准白圈后预抓、包握。也可点击页面上的键帽。
+
+选择「视觉抓瓶对准」可练习三个瓶位。看模拟顶视对齐瓶盖和箭头，看模拟右腕视图调整高度，再点预抓、包握。启动双臂操作台后也可从[视觉练习入口](http://127.0.0.1:28960/practice#visual)打开。
 
 | 操作 | 左臂 | 右臂 |
 |---|---|---|

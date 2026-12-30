@@ -45,6 +45,16 @@ class Bridge(AioHTTPTestCase):
         res = await self.client.get('/frame',headers=headers)
         self.assertEqual(await res.read(),self.frame.read_bytes())
 
+    async def test_visual_practice_entry(self):
+        headers = {'Host':'localhost:28960'}
+        page = await self.client.get('/', headers=headers)
+        self.assertIn('href="/practice#visual"', await page.text())
+        practice = await self.client.get('/practice', headers=headers)
+        self.assertEqual(practice.status, 200)
+        self.assertEqual(practice.content_type, 'text/html')
+        source = Path(__file__).resolve().parents[1] / 'releases' / 'FR3-Keyboard.html'
+        self.assertEqual(await practice.read(), source.read_bytes())
+
     async def test_wrist_routes(self):
         headers = {'Host':'localhost:28960'}
         for side in ('left', 'right'):

@@ -9,7 +9,7 @@
 | 限位与相交 | 左手 `l02_ep22` 和右手 `r03_ep06` 全段通过三套限位、两套手部网格检查 |
 | 操作台 | Linux Chrome 已验证换侧、播放、进度查询、异常跳转、停止、重置和断联冻结 |
 | 单臂仿真 | 6 个场景均可回放，两个体验包内嵌页面和轨迹一致 |
-| 自动化测试 | Linux 下 Python 19 项、单臂 Node.js 4 项及双臂交互检查通过 |
+| 自动化测试 | Linux 下 Python 20 项、单臂 Node.js 4 项及双臂交互检查通过 |
 
 Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、接触保护和硬件急停均未验收。
 
@@ -17,7 +17,9 @@ Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、�
 
 [单文件页面](../releases/FR3-Keyboard.html) 的 4 项 Node.js 测试通过。测试用模拟 DOM 调用页面事件处理函数，覆盖两种步长的对准练习、Shift 临时旋转、过滤长按重复事件、点击、停止、失焦及重置。
 
-同一个右手练习目标为向左 100 mm、向前 50 mm，随后预抓、包握。默认 10 mm 步长用 17 个动作，切换到 50 mm 用 5 个动作加 1 次切档。计数不含启动键，仅反映这道练习的输入次数。浏览器渲染、模型操作延迟和真机用时仍待实测。
+同一个右手练习目标为向左 100 mm、向前 50 mm，随后预抓、包握。默认 10 mm 步长用 17 个动作，切换到 50 mm 用 5 个动作加 1 次切档。计数不含启动键，仅反映这道练习的输入次数。模型操作延迟和真机用时仍待实测。
+
+视觉练习用三个固定瓶位。通过条件为水平偏差 ≤4 mm、高度偏差 ≤4 mm、相对目标的偏航误差及滚转、俯仰偏差各 ≤3°，并在对准后依次预抓、包握。容差仅用于网页练习。Linux Chrome 已验证三个瓶位、偏移再修正、包握拒绝、切换与重置。Skydive 客户端操作待验。
 
 ## 本地验证
 
@@ -41,4 +43,5 @@ node tests/demo.test.js
 browser_test_dir=$(mktemp -d)
 npm install --prefix "$browser_test_dir" playwright-core
 NODE_PATH="$browser_test_dir/node_modules" node tests/actions.browser.js
+NODE_PATH="$browser_test_dir/node_modules" node tests/keyboard.browser.js
 ```

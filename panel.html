@@ -10,6 +10,7 @@ header,footer,nav,.line{display:flex;align-items:center;gap:10px}
 header{height:68px} header strong{font-size:20px;letter-spacing:.3px;margin-right:auto}
 #net,small,output,kbd{color:#acbdca;font:13px system-ui}
 #mode{color:#ffc779}
+header a{color:#a4e9e0;text-underline-offset:3px}
 button,select{font:inherit;color:inherit;background:#202c39;border:1px solid #334252;border-radius:8px;padding:10px;cursor:pointer}
 button:hover,select:hover{background:#314354}
 button:focus-visible,select:focus-visible{outline:3px solid white}
@@ -80,7 +81,7 @@ td,th{border-bottom:1px solid #2c3846;padding:0 3px}th{color:#a6bacd;font-weight
 .boundary{margin-top:auto;color:#bfd0e1}#position{font-size:14px}
 @media(max-width:960px){#history{grid-template-columns:1fr}header{height:auto;padding:12px 0;flex-wrap:wrap}.card{padding:12px}table{font-size:13px}}
 </style>
-<header><strong>Franka × Wuji</strong><span id="mode">仅模拟 · 未连接电机</span><button id="historyTab" disabled>示教回看</button><span id="net">连接中</span><button id="stop">停止模拟　Esc</button></header>
+<header><strong>Franka × Wuji</strong><span id="mode">仅模拟 · 未连接电机</span><a href="/practice#visual" target="_blank" rel="noopener">视觉对准练习</a><button id="historyTab" disabled>示教回看</button><span id="net">连接中</span><button id="stop">停止模拟　Esc</button></header>
 <section id="history" hidden aria-label="真实示教回看">
   <div class="player card">
     <div class="titlebar"><strong id="clipName"></strong><small id="source"></small></div>
