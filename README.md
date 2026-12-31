@@ -1,6 +1,6 @@
 # Skydive × Franka FR3 × Wuji
 
-双臂操作台支持模拟操作和真实抓瓶示教回看。**6 段实录，2,530 帧，3 类抓法。** 当前版本不下发真机动作。
+双臂操作台支持模拟操作和真实抓瓶示教回看。**6 段实录，2,530 帧，3 类抓法。** 右臂 FR3 与 Wuji 一代手另有单步控制台，已通过现场后端的模拟驱动验证。真机动作待现场验收。
 
 [Wuji-Hand-Library 手形库](https://github.com/os-till-go/Wuji-Hand-Library) · [示教回看](docs/hand-review.md) · [项目结构](docs/architecture.md) · [验证结果](docs/verification.md) · [验收清单](TODO.md)
 
@@ -23,9 +23,19 @@
 
 练习数据只在本页更新。手形百分比仅作交互示意，页面不读取示教、不连接控制服务，也不模拟接触或碰撞。下方的 SSH 操作台独立运行。
 
+## 右臂 FR3 与 Wuji 后端
+
+从操作台首页点「右臂后端」，可读取顶视、右腕、TCP 和关节反馈，预演并执行一次平移、转腕或手部张合。默认启动的双臂操作台只提供模拟和回看。要启用右臂入口，使用抓瓶项目的 Python 环境并指定驱动模式。SSH 转发后，人工和 Skydive 都可访问同一网页。
+
+[下载操作台 v0.3.0（ZIP）](https://github.com/os-till-go/skydive-franka-bridge/releases/download/v0.3.0/skydive-franka-bridge-v0.3.0.zip) · [启动命令、现场模式与验收边界](docs/site-backend.md) · [打开本机右臂控制台](http://127.0.0.1:28960/right)
+
+## Wuji 真机反馈准备
+
+双臂操作台新增「Wuji 手反馈」入口，可显示一代手 20 个实测角。已有 ROS 2 驱动时订阅状态话题，独占 USB 时使用抓瓶项目的设备配置。两种接法及已验证范围见[硬件接入说明](docs/wuji-hardware.md)。
+
 ## Windows 操作与抓瓶实验
 
-- [Windows 浏览器通过 SSH 访问 Ubuntu](docs/windows-bridge.md) 包含现有模拟页面启动命令、跨机验收表、人工与 Skydive 共用界面的设计，以及现场后端接口审查。
+- [Windows 浏览器通过 SSH 访问 Ubuntu](docs/windows-bridge.md) 包含端口转发命令、跨机验收表和人工与 Skydive 共用界面的设计。
 - [FR3 与 Wuji 一代抓瓶实验](docs/bottle-experiments.md) 先验证官方接口，再对照示教手形与自定义圆柱包握。列出指间相交排查步骤、候选片段与评价方法。
 
 这两份文档记录下一阶段方案。跨机联调、真机执行与 Skydive 操作尚待验证。

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wuji 手 · 关节反馈</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11191d;color:#e5eff0;font:16px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:24px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px}a{color:#8edcca}output{font-weight:600;color:#f1bf86}output[data-ok="true"]{color:#9be5ce}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+td,th{padding:.55em;border-bottom:1px solid #364347}th:first-child{text-align:left}
+caption{text-align:left;font-weight:600;padding:12px 0}p,small{color:#afc0c5}td.warn{color:#ffd099}
+</style>
+<main>
+<header><h1>Wuji 手关节反馈</h1><a href="/">双臂操作台</a></header>
+<output id="status" role="status">正在读取</output>
+<section id="frame" hidden>
+<p id="source"></p>
+<table><caption>实测位置 · rad</caption><thead><tr><th>手指</th><th>J1</th><th>J2</th><th>J3</th><th>J4</th></tr></thead><tbody></tbody></table>
+<p id="device"></p><small id="stamp"></small>
+</section>
+</main>
+<script>
+const element = id => document.getElementById(id)
+let expiry
+function unavailable(reason) {
+  element('status').textContent = reason
+  element('status').dataset.ok = 'false'
+  element('frame').hidden = true
+}
+function display(frame) {
+  const usb = frame.source === 'sdk'
+  const fault = usb && (frame.errors.some(Boolean) || frame.outside.length > 0)
+  element('status').textContent = fault ? '收到反馈 · 设备错误或角度越界' : '正在接收关节反馈'
+  element('status').dataset.ok = String(!fault)
+  const side = frame.side === 'left' ? '左手' : '右手'
+  element('source').textContent = side + ' · ' + (usb ? 'Gen1 USB / SDK' : 'ROS 2 · '+frame.topic)
+  const body = document.querySelector('tbody')
+  body.replaceChildren()
+  for (const [finger,label] of ['拇指','食指','中指','无名指','小指'].entries()) {
+    const row = body.insertRow()
+    const heading = document.createElement('th')
+    heading.scope = 'row'
+    heading.textContent = label
+    row.append(heading)
+    for (let j=0;j<4;j++) {
+      const i=finger*4+j, cell=row.insertCell()
+      cell.textContent=frame.position[i].toFixed(4)
+      if (usb) {
+        cell.title='设备范围 '+frame.lower[i]+' 至 '+frame.upper[i]+' rad'
+        if (frame.errors[i]) cell.append(' · 错误 '+frame.errors[i])
+        if (frame.outside.includes(frame.joints[i])) cell.append(' · 越界')
+        if (frame.errors[i] || frame.outside.includes(frame.joints[i])) cell.className='warn'
+      }
+    }
+  }
+  if (usb) {
+    const id=frame.identity
+    const firmware=[0,8,16].map(shift=>(id.firmware_raw>>>shift)&255).join('.')
+    element('device').textContent='USB '+id.serial+' · 产品 '+id.product+' · SDK '+id.sdk+
+      ' · 系统固件 '+firmware+'（0x'+id.firmware_raw.toString(16)+'）'
+  } else {
+    element('device').textContent='JointState 提供关节位置。设备序列号、固件、限位和错误码需由驱动侧核对。'
+  }
+  element('stamp').textContent='采样时间 '+new Date(frame.sampled_at*1000).toLocaleTimeString()+
+    ' · '+(usb?'设备时钟 ':'ROS 时间 ns ')+frame.source_stamp
+  element('frame').hidden=false
+}
+async function refresh() {
+  const controller=new AbortController()
+  const timeout=setTimeout(()=>controller.abort(),1000), started=performance.now()
+  try {
+    const response=await fetch('/wuji/state',{cache:'no-store',signal:controller.signal})
+    const frame=await response.json()
+    if (!response.ok) throw new Error(frame.detail || '反馈不可用')
+    const remaining=(frame.max_age_s-frame.age_s)*1000-(performance.now()-started)
+    if (remaining<=0) throw new Error('反馈已过期')
+    clearTimeout(expiry)
+    display(frame)
+    expiry=setTimeout(()=>unavailable('反馈已过期'),remaining)
+  } catch (error) {
+    clearTimeout(expiry)
+    unavailable(error.name==='AbortError'?'读取超时':error.message)
+  } finally {
+    clearTimeout(timeout)
+    setTimeout(refresh,250)
+  }
+}
+refresh()
+</script>
+</html>

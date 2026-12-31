@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FR3 × Wuji · 右臂单步控制台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10181b;color:#e4efef;font:15px/1.55 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px}header,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:23px}h2{font-size:16px;margin:0 0 8px}a{color:#9ee3d6}
+section,figure{margin:10px 0;padding:14px;border:1px solid #344448;border-radius:10px;background:#182326}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin-bottom:0}figure div{aspect-ratio:4/3;display:grid;place-items:center;background:#10181b;color:#a7b9bc}
+img{width:100%;height:100%;object-fit:contain}button,select,input{padding:8px;font:inherit;color:inherit;background:#213438;border:1px solid #506268;border-radius:6px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}#go{background:#27564c}#stop{background:#743f43}
+#receipt{color:#ffce96}pre{white-space:pre-wrap;font:14px/1.65 ui-monospace,monospace;margin:4px 0}
+[hidden]{display:none!important}small{color:#b1c5c7}@media(max-width:620px){main{padding:10px}.views{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>右臂单步控制台</h1><a href="/">双臂操作台</a></header>
+<section class="line"><strong id="mode">读取后端模式</strong><input id="token" type="password" aria-label="现场终端口令" placeholder="现场终端口令" hidden>
+<button id="connect" disabled>连接会话</button><button id="observe" disabled>读取现场</button><button id="stop" disabled>请求停止</button></section>
+<div class="views"><figure><figcaption>顶视</figcaption><div><img id="top" alt="顶视快照" hidden><small>等待观测</small></div></figure>
+<figure><figcaption>右腕</figcaption><div><img id="wrist" alt="右腕快照" hidden><small>等待观测</small></div></figure></div>
+<section><h2>最近一次观测</h2><pre id="state">等待设备或模拟驱动回执</pre>
+<details><summary>关节反馈 · rad</summary><pre id="joints"></pre></details></section>
+<section><h2>右臂基座坐标系 · 单步</h2><div class="line">
+<select id="op" aria-label="动作">
+<optgroup label="基座平移"><option value="x+">X 正向</option><option value="x-">X 负向</option><option value="y+">Y 正向</option><option value="y-">Y 负向</option><option value="z+">Z 抬高</option><option value="z-">Z 降低</option></optgroup>
+<optgroup label="腕部姿态"><option value="pitch+">俯仰 +</option><option value="pitch-">俯仰 −</option><option value="yaw+">偏航 +</option><option value="yaw-">偏航 −</option><option value="roll+">滚转 +</option><option value="roll-">滚转 −</option></optgroup>
+<optgroup label="右手"><option value="open">张开</option><option value="close">闭合</option></optgroup></select>
+<select id="step" aria-label="步长"></select><button id="preview" disabled>预演</button>
+<button id="go" disabled>执行这一步</button></div><pre id="plan"></pre></section>
+<section><div class="line"><h2>最近回执</h2><small id="remaining"></small></div><output id="receipt" role="status">等待连接</output></section>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const labels={off:'后端未启用',sim:'现场接口 · 模拟驱动',observe:'真机 · 只读预演',motion:'真机 · 可执行'}
+let mode='off', ws, seq=0, busy=0, live=false, locked=false, ticket='', timer, pulse, ack=0
+const isHand=()=>['open','close'].includes(el('op').value)
+function controls(){
+  el('connect').disabled=mode==='off'||Boolean(ws)
+  el('observe').disabled=!live||Boolean(busy)
+  el('op').disabled=el('step').disabled=!live||locked||Boolean(busy)
+  el('preview').disabled=el('op').disabled
+  el('stop').disabled=!live||locked
+  el('go').disabled=!live||locked||Boolean(busy)||!ticket||mode==='observe'
+}
+function invalidate(){
+  clearTimeout(timer); ticket=''; el('plan').textContent=''; controls()
+}
+function options(){
+  const rotation=el('op').value.length>2
+  const values=rotation?[1,2,5]:[1,5,10]
+  el('step').replaceChildren(...values.map(n=>new Option(n+(rotation?' °':' mm'),n)))
+  el('step').hidden=isHand()
+  el('preview').textContent=isHand()?'检查手部起点':'预演臂轨迹'
+  invalidate()
+}
+function clearObservation(){
+  for(const name of ['top','wrist']){
+    const img=el(name); img.hidden=true; img.removeAttribute('src'); img.nextElementSibling.hidden=false
+  }
+  el('state').textContent='等待新的观测'; el('joints').textContent=''
+}
+function send(cmd,fields={}){
+  if(!live||ws.readyState!==1||(busy&&cmd!=='stop'))return
+  const id=++seq
+  if(cmd==='stop')locked=true
+  invalidate(); busy=id
+  el('receipt').textContent='#'+id+' 等待后端回执'
+  ws.send(JSON.stringify({id,cmd,...fields})); controls()
+}
+function show(result){
+  if(Number.isInteger(result.calls_left))el('remaining').textContent='本轮可用后端调用 '+result.calls_left
+  const s=result.state
+  if(s){
+    for(const name of ['top','wrist']){
+      const img=el(name); img.src='data:image/jpeg;base64,'+result.images[name]
+      img.hidden=false;img.nextElementSibling.hidden=true
+    }
+    el('state').textContent='主机观测完成   '+new Date(result.observed_at*1000).toLocaleTimeString()+
+      '\nTCP · mm   '+s.xyz.map(v=>(v*1000).toFixed(1)).join(' / ')+
+      '\n俯仰 / 偏航 / 滚转 · °   '+[s.pitch,s.yaw,s.roll].join(' / ')+
+      '\n张开位反馈   '+(s.hand_open?'已到':'未到')
+    el('joints').textContent='右臂   '+s.joints_rad.map(v=>v.toFixed(3)).join('  ')+'\n'+
+      s.hand_joints_rad.map((row,i)=>['拇指','食指','中指','无名指','小指'][i]+'   '+row.map(v=>v.toFixed(3)).join('  ')).join('\n')
+  }
+  const p=result.preview
+  if(p){
+    el('plan').textContent=p.kind==='hand'?(p.action==='open'?'张开 · 确认物体已放稳。':'闭合 · ')+p.scope:
+      (p.planned?'轨迹通过预演':'拒绝 · '+p.reason)+'\n目标 TCP · mm   '+p.target_xyz.map(v=>(v*1000).toFixed(1)).join(' / ')+
+      '\n目标俯仰 / 偏航 / 滚转 · °   '+[p.angles.pitch,p.angles.yaw,p.angles.roll].join(' / ')+
+      '\n最小桌距 · mm   '+(p.min_table_clearance_m==null?'未知':(p.min_table_clearance_m*1000).toFixed(1))+
+      '\n场景净空   '+p.scene_clearance+'\n尚未覆盖   '+p.unchecked.join('、')
+    if(p.kind==='hand'&&!p.planned)el('plan').textContent+='\n'+p.reason
+    if(result.ticket&&!locked){
+      ticket=result.ticket
+      timer=setTimeout(()=>{ticket='';el('plan').textContent+='\n票据已到期';controls()},15000)
+    }
+  }
+}
+el('connect').onclick=()=>{
+  if(ws)return
+  ws=new WebSocket('ws://'+location.host+'/right/session');seq=busy=0;controls()
+  ws.onopen=()=>ws.send(JSON.stringify({token:el('token').value}))
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data);ack=performance.now()
+    if(m.connected){
+      if(m.mode!==mode){ws.close(1000,'后端模式已变化，请刷新页面');return}
+      live=true;locked=m.locked;el('token').value=''
+      pulse=setInterval(()=>{
+        if(performance.now()-ack>5000){ws.close();return}
+        if(ws.readyState===1)ws.send(JSON.stringify({heartbeat:true}))
+      },750)
+      send('observe');return
+    }
+    if(m.alive||m.id!==busy)return
+    busy=0;locked=locked||m.locked
+    if(m.ok)show(m.result); else clearObservation()
+    el('receipt').textContent='#'+m.id+' '+(!m.ok?m.reason:m.result.stop_requested?'已请求停止 · 现场核实停稳':
+      m.result.completed?'动作已完成 · '+m.result.action+(m.result.contacts?' · 接触反馈 '+m.result.contacts.join('、'):''):
+      m.result.preview?.planned===false?'预演被拒':'已收到观测或预演结果')+(locked?' · 会话锁定':'')
+    controls()
+  }
+  ws.onclose=e=>{
+    live=false;locked=true;busy=0;ws=null;clearInterval(pulse);invalidate();clearObservation()
+    el('receipt').textContent='会话已关闭 · '+(e.reason||'执行状态需现场核实');controls()
+  }
+}
+el('op').onchange=options;el('step').onchange=invalidate
+el('preview').onclick=()=>send('preview',{op:el('op').value,step:isHand()?null:Number(el('step').value)})
+el('go').onclick=()=>send('execute',{ticket})
+el('observe').onclick=()=>send('observe');el('stop').onclick=()=>send('stop')
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&live&&!locked)send('stop')})
+options()
+fetch('/right/mode',{cache:'no-store'}).then(r=>r.json()).then(m=>{
+  mode=m.mode;el('mode').textContent=labels[mode]
+  if(mode==='off')el('receipt').textContent='从 Ubuntu 主机以 --site-mode sim --bottle-root ../wuji-bottle-agent 启动操作台后刷新。'
+  el('token').hidden=!['motion','observe'].includes(mode);controls()
+}).catch(()=>{el('mode').textContent='后端连接失败'})
+</script></html>

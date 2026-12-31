@@ -7,9 +7,11 @@
 | 真实示教 | 6 段、2,530 帧，闭合与释放共 120 个进度区间可回查 |
 | [独立动作](actions.md) | 两侧 4 次静态查询、404 次进度查询与原始记录一致。Chrome 验证单段预演止于末帧，查询和预演未发送模拟命令 |
 | 限位与相交 | 左手 `l02_ep22` 和右手 `r03_ep06` 全段通过三套限位、两套手部网格检查 |
+| [Wuji 设备反馈](wuji-hardware.md) | 两侧 USB 描述符、隔离 ROS 2 域的历史数据重放、SDK 替身和只读 HTTP 接口已核验 |
+| [右臂现场后端](site-backend.md) | 模拟驱动 + Chrome 验证双视图、Z 平移、偏航及手部张合。Linux 回环 SSH 转发执行模拟 +1 mm，回读 1.000 mm。阻塞替身验证执行中停止、断联和 5 秒超时。启动预检与终端确认使用合成报告和模拟设备 |
 | 操作台 | Linux Chrome 已验证换侧、播放、进度查询、异常跳转、停止、重置和断联冻结 |
 | 单臂仿真 | 6 个场景均可回放，两个体验包内嵌页面和轨迹一致 |
-| 自动化测试 | Linux 下 Python 20 项、单臂 Node.js 4 项及双臂交互检查通过 |
+| 自动化测试 | Linux 下 Python 34 项、Node.js 9 项通过。现场 Python 环境另通过 8 项后端测试 |
 
 Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、接触保护和硬件急停均未验收。
 
@@ -29,6 +31,7 @@ Windows、macOS 原生浏览器和 Skydive 客户端待验收。真机运动、�
 export PYTHONPATH=../Wuji-Hand-Library
 export WUJI_TEMPLATES=../Wuji-Hand-Library/hand_pose_library/grasp_templates
 export PLANNER_ROOT=../wuji-bottle-agent
+export BOTTLE_ROOT=../wuji-bottle-agent
 python3 -m unittest discover -s tests -v
 node --test tests/keyboard.test.js
 node tests/panel.test.js
@@ -45,3 +48,5 @@ npm install --prefix "$browser_test_dir" playwright-core
 NODE_PATH="$browser_test_dir/node_modules" node tests/actions.browser.js
 NODE_PATH="$browser_test_dir/node_modules" node tests/keyboard.browser.js
 ```
+
+按[右臂启动说明](site-backend.md)使用 `--site-mode sim` 后，可在同一测试终端运行 `NODE_PATH="$browser_test_dir/node_modules" node tests/site.browser.js`。测试先检查服务端模式，只对模拟驱动发出执行请求。

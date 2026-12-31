@@ -1,4 +1,4 @@
-"""Loopback GUI for discrete dual-arm simulation. No hardware driver."""
+"""Loopback panel for dual-arm simulation, recordings and an optional right-arm site backend."""
 import argparse
 import os
 import time
@@ -6,7 +6,9 @@ from pathlib import Path
 
 from aiohttp import web, WSMsgType
 
+from site_web import attach_site
 from archive import attach_archive
+from wuji_feedback import MAX_AGE_S, load_feedback
 
 MOVES = {'a': (0,-1), 'd': (0,1), 'w': (1,1), 's': (1,-1),
          'q': (2,1), 'e': (2,-1)}
@@ -82,7 +84,7 @@ async def control(request):
     return ws
 
 
-def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
+def create_app(frame=None, left_frame=None, right_frame=None, templates=None, wuji_feedback=None, site=None, site_token=''):
     frames = {'/frame': frame, '/frame/left': left_frame, '/frame/right': right_frame}
     page = Path(__file__).with_name('panel.html').read_bytes()
     headers = {'Cache-Control':'no-store','X-Frame-Options':'DENY',
@@ -94,6 +96,22 @@ def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
     async def practice(request):
         path = Path(__file__).resolve().parent / "releases" / "FR3-Keyboard.html"
         return web.FileResponse(path, headers=headers)
+
+    async def hand_monitor(request):
+        return web.FileResponse(Path(__file__).with_name('hand-feedback.html'), headers=headers)
+
+    async def hand_state(request):
+        if wuji_feedback is None:
+            return web.json_response({'detail':'未配置 Wuji 反馈源'}, status=503, headers=headers)
+        try:
+            frame = load_feedback(wuji_feedback)
+        except FileNotFoundError:
+            detail = '等待采集进程写入首帧'
+        except (ValueError, TypeError, KeyError, OverflowError, OSError) as exc:
+            detail = '反馈不可用 · ' + str(exc)
+        else:
+            return web.json_response(dict(frame, max_age_s=MAX_AGE_S), headers=headers)
+        return web.json_response({'detail':detail}, status=503, headers=headers)
 
     async def image(request):
         frame = frames.get(request.path)
@@ -112,6 +130,8 @@ def create_app(frame=None, left_frame=None, right_frame=None, templates=None):
 
     app = web.Application(middlewares=[local])
     app.add_routes([web.get('/',index),web.get('/practice',practice),web.get('/control',control),*(web.get(path,image) for path in frames)])
+    app.add_routes([web.get('/wuji', hand_monitor), web.get('/wuji/state', hand_state)])
+    attach_site(app, site, site_token)
     attach_archive(app, templates)
     return app
 
@@ -123,6 +143,22 @@ if __name__ == '__main__':
     parser.add_argument('--right-frame',type=Path,help='right wrist JPEG')
     parser.add_argument('--templates', type=Path, default=os.environ.get('WUJI_TEMPLATES'),
                         help='Optional directory containing the offline recording manifest')
+    parser.add_argument('--wuji-feedback', type=Path, help='Local Wuji sampler JSON snapshot')
+    parser.add_argument('--site-mode', choices=('sim','observe','motion'), help='Right-arm site console')
+    parser.add_argument('--bottle-root', type=Path, help='Local wuji-bottle-agent checkout')
     args = parser.parse_args()
-    web.run_app(create_app(args.frame, args.left_frame, args.right_frame, args.templates),
-                host='127.0.0.1',port=28960)
+    if bool(args.site_mode) != bool(args.bottle_root):
+        parser.error('--site-mode and --bottle-root must be supplied together')
+    import socket
+    import secrets
+    from site_adapter import SiteAdapter
+
+    site = SiteAdapter(args.bottle_root, args.site_mode) if args.site_mode else None
+    token = secrets.token_urlsafe(24) if args.site_mode in ('observe','motion') else ''
+    # Reserve the loopback port before startup can open any physical device.
+    with socket.create_server(('127.0.0.1',28960)) as listener:
+        if token:
+            print('现场控制台口令（仅本次启动）', token, flush=True)
+        app = create_app(args.frame, args.left_frame, args.right_frame, args.templates,
+                         args.wuji_feedback, site, token)
+        web.run_app(app, sock=listener)

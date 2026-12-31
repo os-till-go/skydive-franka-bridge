@@ -5,6 +5,8 @@
 | 功能 | 入口 | 输入与输出 |
 |---|---|---|
 | 双臂模拟 | [panel.py](../panel.py) · [panel.html](../panel.html) | `/control` 接收手侧、步长和操作，返回相对位移、手形意图和停止状态 |
+| [右臂与右手单步控制](site-backend.md) | [site_web.py](../site_web.py) · [site_adapter.py](../site_adapter.py) · [控制页](../right-console.html) | `/right/session` 独占操作会话，转交现场后端观测、预演、执行或请求停止。启动时选择模拟、现场观测或现场运动 |
+| [Wuji 独立反馈](wuji-hardware.md) | [wuji_feedback.py](../wuji_feedback.py) | `/wuji/state` 读取同机 ROS 2 或 SDK 采集器写入的快照 |
 | 示教回看 | [archive.py](../archive.py) | `GET /archive` 提供帧索引和检查结果，`GET /archive/{side}/{key}` 提供顶视与腕部配对视频 |
 | [独立动作](actions.md) | [archive.py](../archive.py) · [audit_actions.py](../audit_actions.py) | `GET /actions/{side}/{name}` 查询实录手形，离线脚本核对原始角度与时间戳 |
 | 相机预览 | [camera.py](../camera.py) | 独立进程写入本地 JPEG，操作台只读最近画面 |
